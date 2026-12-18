@@ -1,57 +1,57 @@
 ---
+import { existsSync } from 'node:fs';
+import Icon from './Icon.astro';
+
+// Keep the Markdown renderer (including Shiki) as the source of the article.
+const original: string = await Astro.slots.render('default');
+const body = original
+  .replace(/<img\b[^>]*\ssrc="(\/images\/posts\/[^"]+)"[^>]*>/g, (image, path: string) => {
+    const file = path.split(/[?#]/)[0];
+    if (existsSync('public' + file) || existsSync('public' + decodeURIComponent(file))) return image;
+    return '<span class="absent-figure" role="img" aria-label="原文配图暂缺">原文配图暂缺</span>';
+  })
+  .replaceAll('class="code-block"', 'class="code-block codeblock"')
+  .replace(/<table\b/g, '<div class="overflow"><table')
+  .replaceAll('</table>', '</table></div>');
 ---
 
+<article class="prose" set:html={body} />
+
+<template data-copy-control>
+  <button type="button" data-do="copy" aria-label="复制代码"><Icon name="copy" size={15} />复制</button>
+</template>
+<dialog class="type" aria-label="阅读设置">
+  <div class="dialog-top">
+    <h2>阅读设置</h2>
+    <button class="ic" data-dismiss aria-label="关闭"><Icon name="close" /></button>
+  </div>
+  <div class="setting">
+    <span>字号</span>
+    <button class="ic" data-do="smaller" aria-label="缩小字号"><Icon name="minus" size={17} /></button>
+    <output aria-label="正文字号">19 px</output>
+    <button class="ic" data-do="larger" aria-label="放大字号"><Icon name="plus" size={17} /></button>
+  </div>
+  <div class="setting">
+    <span>正文字体</span>
+    <div class="choices">
+      <button data-face="book">宋体</button>
+      <button data-face="sans">黑体</button>
+    </div>
+  </div>
+  <div class="setting">
+    <span>页面主题</span>
+    <button class="mode" data-do="theme">切换深浅</button>
+  </div>
+</dialog>
+<dialog class="zoom" aria-label="查看大图">
+  <button class="ic" data-dismiss aria-label="关闭"><Icon name="close" /></button>
+  <img alt="" />
+</dialog>
+
 <script>
-  const COPY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/></svg>`;
-  const DONE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-
-  /** The window chrome is rendered at build time; only the button needs JS. */
-  function addCopyButtons() {
-    document.querySelectorAll<HTMLElement>('.prose .code-block').forEach((block) => {
-      const head = block.querySelector('.code-head');
-      if (!head || head.querySelector('.code-copy')) return;
-
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'code-copy';
-      button.setAttribute('aria-label', '复制代码');
-      button.innerHTML = COPY_ICON;
-
-      button.addEventListener('click', async () => {
-        const code = block.querySelector('code')?.innerText ?? '';
-        try {
-          await navigator.clipboard.writeText(code);
-          button.innerHTML = DONE_ICON;
-          button.style.color = 'var(--accent)';
-          button.style.opacity = '1';
-          window.setTimeout(() => {
-            button.innerHTML = COPY_ICON;
-            button.style.color = '';
-            button.style.opacity = '';
-          }, 1600);
-        } catch {
-          /* clipboard unavailable */
-        }
-      });
-
-      head.appendChild(button);
-    });
-  }
-
-  function addHeadingAnchors() {
-    document.querySelectorAll<HTMLElement>('.prose h2[id], .prose h3[id]').forEach((heading) => {
-      if (heading.querySelector('.heading-anchor')) return;
-      const anchor = document.createElement('a');
-      anchor.href = `#${heading.id}`;
-      anchor.className = 'heading-anchor';
-      anchor.textContent = '#';
-      anchor.setAttribute('aria-label', `链接到 ${heading.textContent}`);
-      heading.appendChild(anchor);
-    });
-  }
-
+  import { setupControls } from '../lib/reader/controls';
   document.addEventListener('astro:page-load', () => {
-    addCopyButtons();
-    addHeadingAnchors();
+    const root = document.querySelector<HTMLElement>('[data-reader]');
+    if (root) setupControls(root);
   });
 </script>

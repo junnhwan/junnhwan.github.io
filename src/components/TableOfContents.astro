@@ -1,114 +1,30 @@
 ---
-interface Heading { depth: number; slug: string; text: string; }
-interface Props { headings: Heading[]; }
+import Icon from './Icon.astro';
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
 const { headings } = Astro.props;
-const items = headings.filter((heading) => heading.depth > 1 && heading.depth < 4);
+const nested = headings.some(({ depth }) => depth === 2);
 ---
 
-{items.length > 0 && (
-  <nav class="toc" aria-label="本文目录">
-    <details class="toc-panel" open>
-      <summary class="toc-summary">
-        <span>本文目录</span><span class="toc-count">{items.length} 个章节</span>
-        <svg class="toc-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-      </summary>
-      <div class="toc-body">
-        <div class="toc-track">
-          <span class="toc-rail" aria-hidden="true" />
-          <span class="toc-indicator" aria-hidden="true" />
-          <ol class="toc-list">
-            {items.map((heading) => <li><a href={'#' + heading.slug} data-slug={heading.slug} class:list={['toc-link', { 'toc-nested': heading.depth === 3 }]}>{heading.text}</a></li>)}
-          </ol>
-        </div>
-        <a href="#article-top" class="toc-top">回到顶部 <span aria-hidden="true">↑</span></a>
-      </div>
-    </details>
-  </nav>
+<aside class="toc" aria-label="阅读进度与目录">
+  <div>
+    <b>{headings.length ? '文章目录' : '阅读进度'}</b>
+    <output aria-label="已读百分比" aria-live="off">0%</output>
+  </div>
+  {headings.map(({ depth, slug, text }) => (
+    <a class:list={{ sub: nested && depth === 3 }} href={'#' + slug} data-jump={slug}>{text}</a>
+  ))}
+</aside>
+{headings.length > 0 && (
+  <dialog class="outline" aria-label="文章目录">
+    <div class="dialog-top">
+      <h2>文章目录</h2>
+      <button class="ic" data-dismiss aria-label="关闭"><Icon name="close" /></button>
+    </div>
+    {headings.map(({ depth, slug, text }) => (
+      <a class:list={{ sub: nested && depth === 3 }} href={'#' + slug} data-jump={slug}>{text}</a>
+    ))}
+  </dialog>
 )}
-
-<style>
-  .toc { position: sticky; top: 7.5rem; font-family: var(--font-ui); }
-  .toc-summary { display: flex; align-items: center; gap: .5rem; padding-bottom: 1.2rem; cursor: pointer; color: var(--fg-muted); font-size: .72rem; font-weight: 500; list-style: none; }
-  .toc-summary::-webkit-details-marker { display: none; }
-  .toc-count { margin-left: auto; color: var(--fg-subtle); font-size: .6rem; font-weight: 400; white-space: nowrap; }
-  .toc-chevron { display: none; flex-shrink: 0; transition: transform var(--dur-fast) var(--ease); }
-  .toc-track { position: relative; max-height: calc(100dvh - 15rem); overflow-y: auto; scrollbar-width: thin; }
-  .toc-rail { position: absolute; left: 0; inset-block: 0; width: 1px; background: var(--line); }
-  .toc-indicator { position: absolute; top: 0; left: 0; width: 2px; height: 1px; background: var(--accent); opacity: 0; transform-origin: top; transition: transform 180ms var(--ease), opacity 180ms var(--ease); }
-  .toc-list { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
-  .toc-link { display: block; padding: .5rem .25rem .5rem 1rem; color: var(--fg-subtle); font-size: .74rem; line-height: 1.7; overflow-wrap: anywhere; transition: color var(--dur-fast) var(--ease); }
-  .toc-nested { padding-left: 1.8rem; font-size: .7rem; }
-  .toc-link[aria-current='location'] { color: var(--accent); }
-  .toc-top { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: .9rem; border-top: 1px solid var(--line); color: var(--fg-subtle); font-size: .65rem; }
-  .toc-top span { color: var(--accent); font-size: .9rem; }
-  @media (hover: hover) and (pointer: fine) { .toc-link:hover, .toc-top:hover { color: var(--accent); } }
-  @media (min-width: 1024px) { .toc-summary { pointer-events: none; } }
-  @media (max-width: 1023px) {
-    .toc { position: static; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface-hover); }
-    .toc-summary { padding: .9rem 1rem; min-height: 48px; font-size: .8rem; }
-    .toc-count { font-size: .66rem; }
-    .toc-chevron { display: block; }
-    .toc-panel[open] .toc-chevron { transform: rotate(180deg); }
-    .toc-body { padding: 0 1rem 1rem; }
-    .toc-track { max-height: 20rem; }
-    .toc-top { display: none; }
-    .toc-link { min-height: 38px; font-size: .8rem; }
-    .toc-nested { font-size: .74rem; }
-  }
-  @media (prefers-reduced-motion: reduce) { .toc-indicator, .toc-chevron { transition: none; } }
-</style>
-
-<script>
-  let cleanupToc = () => {};
-  function setupToc() {
-    cleanupToc();
-    const toc = document.querySelector<HTMLElement>('.toc');
-    const panel = toc?.querySelector<HTMLDetailsElement>('.toc-panel');
-    const indicator = toc?.querySelector<HTMLElement>('.toc-indicator');
-    if (!toc || !panel || !indicator) return;
-    const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('.toc-link'));
-    const targets = links.map((link) => document.getElementById(link.dataset.slug || '')).filter((target): target is HTMLElement => !!target);
-    if (!targets.length) return;
-    const controller = new AbortController();
-    const desktop = window.matchMedia('(min-width: 1024px)');
-    let frame = 0;
-    let activeSlug = '';
-    const update = () => {
-      frame = 0;
-      let active = targets[0];
-      const readingLine = Math.min(180, window.innerHeight * .25);
-      for (const target of targets) {
-        if (target.getBoundingClientRect().top <= readingLine) active = target;
-        else break;
-      }
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) active = targets[targets.length - 1];
-      if (activeSlug !== active.id) {
-        activeSlug = active.id;
-        links.forEach((link) => {
-          if (link.dataset.slug === activeSlug) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
-      }
-      const link = links.find((entry) => entry.dataset.slug === activeSlug);
-      if (link && panel.open) {
-        indicator.style.transform = 'translateY(' + link.offsetTop + 'px) scaleY(' + link.offsetHeight + ')';
-        indicator.style.opacity = '1';
-      }
-    };
-    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
-    const updateBreakpoint = () => { panel.open = desktop.matches; schedule(); };
-    updateBreakpoint();
-    window.addEventListener('scroll', schedule, { passive: true, signal: controller.signal });
-    window.addEventListener('resize', schedule, { passive: true, signal: controller.signal });
-    panel.addEventListener('toggle', schedule, { signal: controller.signal });
-    desktop.addEventListener('change', updateBreakpoint, { signal: controller.signal });
-    // The desktop label is static; keep keyboard focus on the section links.
-    const summary = panel.querySelector<HTMLElement>('summary');
-    const updateSummaryFocus = () => { if (summary) summary.tabIndex = desktop.matches ? -1 : 0; };
-    updateSummaryFocus();
-    desktop.addEventListener('change', updateSummaryFocus, { signal: controller.signal });
-    cleanupToc = () => { controller.abort(); window.cancelAnimationFrame(frame); };
-  }
-  document.addEventListener('astro:page-load', setupToc);
-  document.addEventListener('astro:before-swap', () => cleanupToc());
-</script>

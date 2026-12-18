@@ -1,0 +1,29 @@
+.reading { --text-size: 19px; }
+.reading .text-block { min-width: 0; }
+.reading .prose :is(h2, h3, h4, h5, h6) { scroll-margin-top: calc(var(--bar) + 30px); }
+.reading .prose h1 { font: 700 1.18em/1.6 var(--sans); }
+.reading .byline a:hover { color: var(--accent); }
+.reading .toc a[data-jump], .reading .outline a[data-jump] { text-decoration: none; }
+.reading .outline [aria-current] { color: var(--accent); border-color: currentColor; }
+.reading .prose .absent-figure {
+  display: block;
+  margin-block: 1.7em;
+  padding: 1.25em;
+  text-align: center;
+  background: var(--soft);
+  color: var(--muted);
+  font: 14px/1.6 var(--sans);
+}
+.reading .code-dots { display: none; }
+.reading .code-lang:empty::before { content: 'text'; }
+.reading .codeblock pre {
+  font: inherit;
+  background: transparent !important;
+}
+.reading .codeblock pre.astro-code,
+.reading .codeblock pre.astro-code span {
+  color: var(--shiki-dark, inherit) !important;
+  font-style: var(--shiki-dark-font-style, inherit) !important;
+  font-weight: var(--shiki-dark-font-weight, inherit) !important;
+  text-decoration: var(--shiki-dark-text-decoration, inherit) !important;
+}

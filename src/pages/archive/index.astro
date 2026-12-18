@@ -1,96 +1,138 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
-import { formatDate } from '../../utils/readingTime';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { calculateReadingTime, formatDate } from '../../utils/readingTime';
+import '../../styles/archive.css';
 
-const allPosts = await getCollection('blog', ({ data }) => !data.draft);
-const sortedPosts = allPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .map(({ slug, data, body }) => ({
+    slug,
+    title: data.title,
+    date: formatDate(data.pubDate),
+    tags: data.tags,
+    minutes: Number.parseInt(calculateReadingTime(body), 10),
+  }));
 
-const postsByYear = sortedPosts.reduce(
-  (acc, post) => {
-    const year = post.data.pubDate.getFullYear().toString();
-    (acc[year] ||= []).push(post);
-    return acc;
-  },
-  {} as Record<string, typeof sortedPosts>
-);
+const years = new Map<string, typeof posts>();
+const months = new Map<string, typeof posts>();
+for (const post of posts) {
+  const year = post.date.slice(0, 4);
+  const month = post.date.slice(0, 7);
+  if (!years.has(year)) years.set(year, []);
+  if (!months.has(month)) months.set(month, []);
+  years.get(year)!.push(post);
+  months.get(month)!.push(post);
+}
 
-const years = Object.keys(postsByYear).sort((a, b) => Number(b) - Number(a));
+function summary(entries: typeof posts) {
+  const minutes = entries.reduce((sum, entry) => sum + entry.minutes, 0);
+  const hours = Math.floor(minutes / 60);
+  const duration = [hours && `${hours} 小时`, minutes % 60 && `${minutes % 60} 分钟`].filter(Boolean).join(' ');
+  const tags = new Set(entries.flatMap(entry => entry.tags));
+  return [`${entries.length} 篇文章`, `${tags.size} 个标签`, `预计阅读 ${duration || '0 分钟'}`];
+}
 ---
 
 <BaseLayout title="归档 · junnhwan's blog" description="junnhwan 博客的全部文章时间线。">
-  <div class="max-w-[1120px] mx-auto px-4 sm:px-6 py-12">
-    <header class="mb-10" data-reveal>
-      <h1 class="text-3xl font-semibold text-fg">归档</h1>
-      <p class="mt-2 text-[13px] text-fg-subtle">共 <span class="font-mono tabular-nums">{sortedPosts.length}</span> 篇</p>
-    </header>
-    <div class="grid items-start gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-14">
-      <nav aria-label="归档年份" class="year-index flex flex-wrap gap-2 lg:flex-col lg:sticky lg:top-28" data-reveal>
-        {years.map(year => (
-          <a href={`#year-${year}`} class="year-link flex items-baseline justify-between gap-6 px-3 py-3 rounded-md text-fg-muted transition-colors hover:text-accent hover:bg-surface-hover">
-            <span class="font-mono text-base">{year}</span>
-            <span class="text-xs text-fg-subtle">{postsByYear[year].length} 篇</span>
-          </a>
-        ))}
-      </nav>
-      <div class="min-w-0 space-y-14">
-        {years.map(year => (
-          <section id={`year-${year}`} aria-labelledby={`heading-${year}`} class="archive-year scroll-mt-28" data-reveal>
-            <div class="flex items-baseline justify-between gap-4 pb-5 border-b border-line-strong">
-              <h2 id={`heading-${year}`} class="year-heading text-fg">{year}</h2>
-              <span class="text-xs text-fg-subtle">{postsByYear[year].length} 篇</span>
-            </div>
-            {postsByYear[year].map(post => (
-              <a href={`/blog/${post.slug}`} class="archive-entry article-row group">
-                <time datetime={post.data.pubDate.toISOString()} class="font-mono text-xs text-fg-subtle tabular-nums">{formatDate(post.data.pubDate).slice(5)}</time>
-                <h3 class="min-w-0 text-[15px] sm:text-base leading-7 text-fg group-hover:text-accent transition-colors">{post.data.title}</h3>
-                {post.data.category && <span class="archive-category font-mono text-[11px] text-fg-subtle">{post.data.category}</span>}
-                <span class="article-arrow" aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </section>
+  <div class="wrap inner" data-archive>
+    <div class="chapter">
+      <h1>归档<em aria-hidden="true">Archive</em></h1>
+      <div class="archive-years" role="group" aria-label="按年份筛选">
+        <a href="/archive/" aria-current="true">全部</a>
+        {Array.from(years, ([year, entries]) => (
+          <a href={`/archive/?year=${year}`} data-year={year} data-summary={JSON.stringify(summary(entries))}>{year}</a>
         ))}
       </div>
     </div>
+
+    <div class="chronicle">
+      <div class="archive-summary">
+        <p>{summary(posts).map(label => <span>{label}</span>)}</p>
+        <a hidden href="/archive/" aria-label="取消月份筛选，查看全年文章"><b></b><Icon name="close" size={14} /></a>
+      </div>
+      {Array.from(years, ([year, entries]) => (
+        <section class="archive-volume" aria-labelledby={`year-${year}`} data-volume={year}>
+          <div class="archive-index">
+            <div><h2 id={`year-${year}`}>{year}</h2><span>全年 {entries.length} 篇</span></div>
+            <div class="archive-months" role="group" aria-label={`${year} 年按月筛选`}>
+              <div class="month-legend">按月查看</div>
+              {Array.from(months).filter(([month]) => month.startsWith(year)).map(([month, monthEntries]) => {
+                const name = `${Number(month.slice(5))} 月`;
+                return (
+                  <a href={`/archive/?month=${month}`} data-month={month} data-summary={JSON.stringify(summary(monthEntries))}
+                    aria-label={`${name}，${monthEntries.length} 篇`}>
+                    <time datetime={month}>{name}</time>
+                    <span aria-hidden="true">{monthEntries.map(() => <i></i>)}</span>
+                    <small>{monthEntries.length} 篇</small>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+          <div class="archive-entries">
+            {entries.map(post => (
+              <a class="log" href={`/blog/${post.slug}/`}>
+                <time datetime={post.date}>{post.date.slice(5).replace('-', '.')}</time>
+                <h3>{post.title}</h3>
+                <Icon name="out" size={17} />
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   </div>
 </BaseLayout>
+
 <style>
-  .year-heading { font-family: 'Newsreader Variable', Georgia, serif; font-size: 3rem; font-style: italic; line-height: 1; letter-spacing: -.04em; }
-  .year-link[aria-current="date"] { color: var(--accent); background: var(--accent-soft); }
-  .archive-entry { display: grid; grid-template-columns: 3.5rem minmax(0,1fr) auto; align-items: baseline; gap: 1rem; padding: 1.35rem 2rem 1.35rem 0; border-bottom: 1px solid var(--line); }
-  @media (max-width: 639px) {
-    .archive-entry { grid-template-columns: minmax(0,1fr); gap: .35rem; }
-    .archive-category { display: none; }
-    .year-heading { font-size: 2.5rem; }
-  }
+  .archive-summary a[hidden] { display: none; }
+  .archive-summary b { font-weight: inherit; }
+  .archive-index h2 { scroll-margin-top: calc(var(--bar) + 24px); }
 </style>
+
 <script>
-  function setupArchiveIndex() {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('.archive-year'));
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.year-link'));
-    if (!sections.length) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      let current = sections[0];
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= 180) current = section;
-      }
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8) current = sections[sections.length - 1];
-      for (const link of links) {
-        if (link.hash === `#${current.id}`) link.setAttribute('aria-current', 'date');
-        else link.removeAttribute('aria-current');
-      }
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    update();
-    document.addEventListener('astro:before-swap', () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    }, { once: true });
+  // The static archive contains all entries. Only accept filters that exist in that page.
+  function filterArchive(page: Document, params: URLSearchParams) {
+    const archive = page.querySelector<HTMLElement>('[data-archive]');
+    if (!archive || archive.hasAttribute('data-filtered')) return;
+
+    const monthLink = Array.from(archive.querySelectorAll<HTMLAnchorElement>('[data-month]'))
+      .find(link => link.dataset.month === params.get('month'));
+    const month = monthLink?.dataset.month;
+    const year = month?.slice(0, 4) ?? params.get('year');
+    const yearLink = Array.from(archive.querySelectorAll<HTMLAnchorElement>('[data-year]'))
+      .find(link => link.dataset.year === year);
+    if (!yearLink) return;
+
+    archive.setAttribute('data-filtered', '');
+    archive.querySelector('.archive-years [aria-current]')?.removeAttribute('aria-current');
+    yearLink.setAttribute('aria-current', 'true');
+    const labels: string[] = JSON.parse((monthLink ?? yearLink).dataset.summary!);
+    archive.querySelectorAll('.archive-summary p span').forEach((el, i) => el.textContent = labels[i]);
+    archive.querySelectorAll<HTMLElement>('[data-volume]').forEach(section => {
+      if (section.dataset.volume !== year) section.remove();
+    });
+
+    if (!monthLink || !month) {
+      yearLink.href = '/archive/';
+      yearLink.ariaLabel = `${year}，取消年份筛选`;
+      return;
+    }
+
+    const reset = archive.querySelector<HTMLAnchorElement>('.archive-summary a')!;
+    reset.hidden = false;
+    reset.href = yearLink.href;
+    reset.querySelector('b')!.textContent = `${year} 年 ${monthLink.querySelector('time')!.textContent}`;
+    monthLink.href = yearLink.href;
+    monthLink.setAttribute('aria-current', 'true');
+    monthLink.ariaLabel += '，取消筛选';
+    archive.querySelectorAll<HTMLTimeElement>('.log time').forEach(time => {
+      if (!time.dateTime.startsWith(month)) time.closest('.log')?.remove();
+    });
   }
-  document.addEventListener('astro:page-load', setupArchiveIndex);
+
+  document.addEventListener('astro:before-swap', event => filterArchive(event.newDocument, event.to.searchParams));
+  document.addEventListener('astro:page-load', () => filterArchive(document, new URLSearchParams(location.search)));
 </script>

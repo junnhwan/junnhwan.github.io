@@ -1,17 +1,13 @@
 ---
-import '@fontsource-variable/newsreader/standard.css';
-import '@fontsource-variable/newsreader/standard-italic.css';
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource-variable/noto-serif-sc/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { CommandPalette } from '../components/CommandPalette';
-import ReadingProgressBar from '../components/ReadingProgressBar.astro';
-import ArticleEnhancer from '../components/ArticleEnhancer.astro';
-import { getCollection } from 'astro:content';
-
+import Search from '../components/Search.astro';
 interface Props {
   title?: string;
   description?: string;
@@ -26,23 +22,15 @@ const {
   ogType = 'website',
 } = Astro.props;
 
-const allPosts = await getCollection('blog', ({ data }) => !data.draft);
-const searchPosts = allPosts.map((p) => ({
-  slug: p.slug,
-  data: {
-    title: p.data.title,
-    description: p.data.description,
-    tags: p.data.tags,
-    category: p.data.category,
-  },
-}));
+const home = Astro.url.pathname === '/';
 ---
 
 <!doctype html>
-<html lang="zh-CN" class="scroll-smooth">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f6ef" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="keywords" content={keywords} />
@@ -54,9 +42,10 @@ const searchPosts = allPosts.map((p) => ({
     <script is:inline>
       (() => {
         const apply = () => {
-          const stored = localStorage.getItem('theme');
-          const theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
-          document.documentElement.classList.toggle('dark', theme === 'dark');
+          let dark = false;
+          try { dark = localStorage.getItem('theme') === 'dark' } catch {}
+          document.documentElement.classList.toggle('dark', dark);
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#101c1d' : '#f8f6ef';
         };
         apply();
         if (!window.__themeBound) {
@@ -77,160 +66,17 @@ const searchPosts = allPosts.map((p) => ({
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content="/avatar.png" />
 
-    <link rel="icon" type="image/png" href="/avatar.png" />
-
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
     <ClientRouter />
-    <noscript>
-      <style is:global>
-        .signature-stroke, .signature-motto i, .signature-motto path {
-          animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important;
-        }
-        [data-reveal] { opacity: 1 !important; transform: none !important; }
-      </style>
-    </noscript>
   </head>
-  <body class="min-h-screen flex flex-col relative text-fg-muted antialiased">
-    <a class="skip-link" href="#main-content">跳转到正文</a>
-    <ReadingProgressBar />
-
-    <!-- Ambient layers: grid, pointer light, film grain -->
-    <div class="fixed inset-0 bg-grid-pattern pointer-events-none -z-30"></div>
-    <div id="pointer-glow" class="fixed inset-0 bg-pointer-glow pointer-events-none -z-20"></div>
-    <div class="fixed inset-0 bg-noise pointer-events-none -z-10"></div>
-
+  <body class:list={[{ landing: home }]}>
+    <a class="skip" href="#main-content">跳到内容</a>
     <Header />
-
-    <main id="main-content" tabindex="-1" class="flex-1 w-full pt-20">
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
-
-    <CommandPalette client:load posts={searchPosts} />
-    <ArticleEnhancer />
     <Footer />
-
-    <div id="lightbox" aria-hidden="true"><img src="" alt="" /></div>
-
-    <script>
-      // Pointer light trails the cursor with heavy damping — felt, not noticed.
-      function setupPointerGlow() {
-        const glow = document.getElementById('pointer-glow');
-        const motion = matchMedia('(prefers-reduced-motion: reduce)');
-        const fine = matchMedia('(hover: hover) and (pointer: fine)');
-        if (!glow) return;
-
-        let targetX = window.innerWidth / 2;
-        let targetY = 0;
-        let x = targetX;
-        let y = targetY;
-        let raf = 0;
-        let last = 0;
-
-        const onMove = (e: PointerEvent) => {
-          if (motion.matches || !fine.matches || document.hidden) return;
-          targetX = e.clientX;
-          targetY = e.clientY;
-          if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
-        };
-
-        const tick = (time: number) => {
-          raf = 0;
-          const dt = Math.min((time - (last || time - 16)) / 1000, .05);
-          last = time;
-          const damping = 1 - Math.exp(-dt * 4);
-          x += (targetX - x) * damping;
-          y += (targetY - y) * damping;
-          glow.style.setProperty('--px', `${x}px`);
-          glow.style.setProperty('--py', `${y}px`);
-          if (Math.abs(targetX - x) + Math.abs(targetY - y) > .5) raf = requestAnimationFrame(tick);
-        };
-
-        const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-        window.addEventListener('pointermove', onMove, { passive: true });
-        document.addEventListener('visibilitychange', stop);
-        motion.addEventListener('change', stop);
-        fine.addEventListener('change', stop);
-
-        document.addEventListener(
-          'astro:before-swap',
-          () => {
-            cancelAnimationFrame(raf);
-            window.removeEventListener('pointermove', onMove);
-            document.removeEventListener('visibilitychange', stop);
-            motion.removeEventListener('change', stop);
-            fine.removeEventListener('change', stop);
-          },
-          { once: true }
-        );
-      }
-
-      function setupReveal() {
-        const items = document.querySelectorAll('[data-reveal]');
-        if (!items.length) return;
-
-        const timers: number[] = [];
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              const el = entry.target as HTMLElement;
-              const delay = Number(el.dataset.revealDelay || 0);
-              timers.push(window.setTimeout(() => el.classList.add('is-visible'), delay));
-              observer.unobserve(el);
-            });
-          },
-          { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }
-        );
-
-        items.forEach((el) => observer.observe(el));
-        document.addEventListener('astro:before-swap', () => {
-          observer.disconnect();
-          timers.forEach(id => clearTimeout(id));
-        }, { once: true });
-      }
-
-      function setupLightbox() {
-        // The overlay is re-rendered on every navigation, so resolve it per event.
-        const overlay = () => document.getElementById('lightbox');
-
-        const close = () => {
-          overlay()?.classList.remove('is-open');
-          overlay()?.setAttribute('aria-hidden', 'true');
-          document.body.style.overflow = '';
-        };
-
-        document.addEventListener('click', (e) => {
-          const box = overlay();
-          const target = box?.querySelector('img');
-          if (!box || !target) return;
-
-          if (box.classList.contains('is-open')) {
-            close();
-            return;
-          }
-
-          const img = (e.target as HTMLElement)?.closest('.prose img') as HTMLImageElement | null;
-          if (!img) return;
-
-          target.src = img.currentSrc || img.src;
-          target.alt = img.alt;
-          box.classList.add('is-open');
-          box.setAttribute('aria-hidden', 'false');
-          document.body.style.overflow = 'hidden';
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') close();
-        });
-      }
-
-      // Lightbox listeners live on document, so they only need wiring once.
-      setupLightbox();
-
-      // astro:page-load fires on the initial load as well as after every swap.
-      document.addEventListener('astro:page-load', () => {
-        setupPointerGlow();
-        setupReveal();
-      });
-    </script>
+    <Search />
+    <div id="toast" role="status"></div>
   </body>
 </html>
