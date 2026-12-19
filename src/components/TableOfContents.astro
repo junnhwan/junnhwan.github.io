@@ -13,9 +13,21 @@ const nested = headings.some(({ depth }) => depth === 2);
     <b>{headings.length ? '文章目录' : '阅读进度'}</b>
     <output aria-label="已读百分比" aria-live="off">0%</output>
   </div>
-  {headings.map(({ depth, slug, text }) => (
-    <a class:list={{ sub: nested && depth === 3 }} href={'#' + slug} data-jump={slug}>{text}</a>
-  ))}
+  {headings.length > 0 && (
+    <nav class="stream" aria-label="章节">
+      {headings.map(({ depth, slug, text }) => (
+        <a class:list={{ sub: nested && depth === 3 }} href={'#' + slug} data-jump={slug}>{text}</a>
+      ))}
+      <span class="minnow" aria-hidden="true">
+        <svg width="23" height="30" viewBox="0 0 24 32" fill="currentColor">
+          <path d="M10.3 26.6C6 23.9 6.5 18.6 9 14.8C11.7 10.7 17.7 7.4 15.7 3.1C19.5 6.8 16.1 11.1 14.8 13.4C12.7 17.4 17.2 21.2 13.6 25.9C12.7 27.2 11.5 27.6 10.3 26.6Z"/>
+          <path d="M15.5 7Q14.3 4 10.6 2.7Q11.3 7.1 15.5 8.3Q20.4 6.7 20.3 1.4Q17.9 3.9 15.5 7ZM8 22Q4 20 4.3 16Q8.4 18.5 9 19ZM14 22Q18.4 21.9 19.3 17Q15 18 14 19Z" opacity=".78"/>
+          <circle cx="9" cy="23.8" r=".88" fill="var(--paper)"/>
+          <path d="M8.4 17.2q4 1 5.8-1M7.6 19.3q3.9 1.5 6.7-.6" stroke="var(--paper)" stroke-width="1" opacity=".57"/>
+        </svg>
+      </span>
+    </nav>
+  )}
 </aside>
 {headings.length > 0 && (
   <dialog class="outline" aria-label="文章目录">

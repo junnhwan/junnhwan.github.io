@@ -7,12 +7,12 @@ import '../../styles/archive.css';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .map(({ slug, data, body }) => ({
-    slug,
-    title: data.title,
-    date: formatDate(data.pubDate),
-    tags: data.tags,
-    minutes: Number.parseInt(calculateReadingTime(body), 10),
+  .map(post => ({
+    slug: post.slug,
+    title: post.data.title,
+    date: formatDate(post.data.pubDate),
+    tags: post.data.tags,
+    minutes: calculateReadingTime(post),
   }));
 
 const years = new Map<string, typeof posts>();

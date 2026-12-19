@@ -1,305 +1,610 @@
+import {
+  sheet,
+  swim,
+  plant,
+  glow,
+  dot,
+  random,
+  tau,
+  PI,
+  sin,
+  cos,
+  sqrt,
+  min,
+  max,
+  hypot,
+  abs,
+  atan2,
+  clamp,
+  ease,
+  mix,
+} from './art.js';
 import { pondPainting } from './pond.js';
 
-export function inkScene(root, reduced) {
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-  canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','两尾锦鲤在水墨间游动，轻触水面泛起涟漪');
-  root.prepend(canvas);
-  const c = canvas.getContext('2d');
-  const {PI,cos,sin,pow,abs,min,max} = Math, tau=2*PI;
-  let seed = 27641;
-  const rnd = () => (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
-  const mix = (a,b,t) => a + (b-a)*t;
-  const noise = new Float32Array(65536).map(rnd);
-  function wash(x,y) {
-    let a=x|0, b=y|0, u=x-a,v=y-b;
-    const p=(i,j)=>noise[(i&255)+(j&255)*256];
-    return mix(mix(p(a,b),p(a+1,b),u),mix(p(a,b+1),p(a+1,b+1),u),v);
+function moonDisk() {
+  const g = sheet(276, 276),
+    r = random(1527);
+  g.save();
+  g.arc(138, 138, 130, 0, tau);
+  g.clip();
+  const grd = g.createLinearGradient(50, 0, 232, 262);
+  grd.addColorStop(0, '#fffce5');
+  grd.addColorStop(0.68, '#f3e8c9');
+  grd.addColorStop(1, '#a9c5bb');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 276, 276);
+  for (let i = 0; i < 122; i++) glow(g, r() * 276, r() * 276, r() * 40, 25 * r(), '#587574', 0.09 * r());
+  for (let i = 0; i < 4800; i++) {
+    g.globalAlpha = r() * 0.18;
+    dot(g, r() * 276, r() * 276, r() * 1.4, '#b2a474');
   }
-  // The pigments pool at the edges of the markings. Keep their grain attached to each scale.
-  function paint(black) {
-    const sheet=document.createElement('canvas');
-    sheet.width=900; sheet.height=400;
-    const g=sheet.getContext('2d',{willReadFrequently:true});
-    g.scale(2,2); g.translate(24,100);
-    g.lineCap='round';
-    function line(color,width,x,y,...points){
-      g.beginPath();g.moveTo(x,y);
-      if(points.length===6) g.bezierCurveTo(...points);
-      else g.quadraticCurveTo(...points);
-      g.strokeStyle=color;g.lineWidth=width;g.stroke();
-    }
-    function dot(color,x,y,rx,ry=rx,rotation=0) {
-      g.beginPath();g.ellipse(x,y,rx,ry,rotation,0,tau);g.fillStyle=color;g.fill();
-    }
-    const ink=black?'#202e30':'#986447';
-    const gold='#e3ad52',white='#fffbed',dark='#111a1b';
-    // Draw paired webs ray by ray, including split distal filaments.
-    for (const side of [-1,1]) {
-      g.save();g.scale(1,side);
-      for (const [x,y,reach,lift] of [[59,24,94,44],[161,18,62,27]]) {
-        for (let i=0;i<118;i++) {
-          const s=i/117;
-          const ex=x+reach*(.38+.62*s+.06*cos(s*7))+rnd()*4;
-          const ey=y+lift*(.93-.82*pow(s,2)+.12*sin(PI*s))+rnd()*2;
-          const op=(i%7===0?.48:.075)+rnd()*.086;
-          g.globalAlpha=op;
-          line(i%5===1?white:i<17?ink:'#617472',rnd()*1.2+.43,x+14*s,y-4,
-            x-3+17*s,y+lift*(.68-.62*s),ex-25,ey+15*(1-s),ex,ey);
-        }
-        g.globalAlpha=1;
-      }
-      for(let i=0;i<149;i++) {
-        const s=i/148;
-        const ex=312+92*pow(s,.89)+6*sin(s*10)+rnd()*6;
-        const ey=2+45*sin(s*2.45)+5*sin(7*s)+side*5*s+rnd()*4;
-        g.globalAlpha=(i%8===0?.42:.068)+rnd()*.085;
-        line(i%4===2?white:i>123||i<14?ink:'#728480',rnd()*1.4+.32,246,1+9*s,
-          302,1+16*s,ex-45,ey+18*s,ex,ey);
-      }
-      g.globalAlpha=1;g.restore();
-    }
-    const body = new Path2D('M0 0 C-1 -16 28 -28 51 -32 C109 -47 158 -30 208 -19 Q246 -8 270 -11 Q286 -2 270 11 Q246 8 208 19 C158 30 109 47 51 32 C28 28 -1 16 0 0Z');
-    const base=g.createLinearGradient(0,-38,0,38);
-    ['#7d8880','#ddd9c6','#fffae9','#f0e7ce','#acac92'].forEach((v,i)=>base.addColorStop(i/4,v));
-    g.fillStyle=base;g.fill(body);g.save();g.clip(body);
-    const pigment=g.getImageData(44,119,552,162);
-    const {data}=pigment;
-    for(let j=0;j<162;j++){
-      for(let i=0;i<552;i++){
-        const k=(j*552+i)*4;
-        if(!data[k+3]) continue;
-        const x=i*.5-2,y=j*.5-40.5;
-        const q=wash(i*.017+13,j*.017);
-        const a=wash(i*.063,j*.063),b=wash(i*.22,j*.22);
-        const n=(q-.5)*1.15+(a-.5)*.5+(b-.5)*.23+(rnd()-.5)*.1;
-        const blob=(cx,cy,rx,ry)=>1-((x-cx)/rx)**2-((y-cy)/ry)**2;
-        const r=black ? max(blob(37,-5,16,16),blob(175,-9,18,19)) :
-          max(blob(34,0,26,23),blob(76,-19,24,26),blob(102,10,29,24),
-            blob(140,-22,19,21),blob(176,-3,25,28),blob(230,6,22,15));
-        const m=black?max(blob(20,18,28,19),blob(71,0,38,48),blob(107,-8,40,27),
-          blob(158,16,32,33),blob(190,-14,36,24),blob(243,0,39,18)):
-          max(blob(65,23,9,7),blob(134,13,12,16),blob(159,-10,10,8),blob(204,-8,8,9),blob(252,4,5,4));
-        const isRed=r+n>0&&(!black||x<54||m+n<-.12);
-        const density=isRed?r+n:m+n;
-        const pool=1-min(1,abs(density)*5);
-        const light=28*n+9*(a-.5)+12*(b-.5)+11*(rnd()-.5)-34*pool;
-        const color=isRed?[224,68,30]:[34,47,48];
-        const strength=max(0,min(1,1+density*4));
-        for(let z=0;z<3;z++) data[k+z]=mix(data[k+z],color[z],strength)+light;
-      }
-    }
-    g.putImageData(pigment,44,119);
-    for(let col=0;col<26;col++){
-      for(let row=-6;row<=6;row++) {
-        const x=62+col*7.7+(col%2)*.3+abs(row)*1.7,y=(row+col%2*.5)*(8.4-col*.16);
-        g.globalAlpha=rnd()*.24;
-        line(rnd()>.26?white:dark,rnd()*.8+.32,x,y-4,x+9.5,y,x,y+4);
-      }
-    }
-    for(let i=0;i<920;i++){
-      g.globalAlpha=.1+rnd()*.54;
-      dot(i%9===0?gold:i%3?white:ink,10+rnd()*275,rnd()*72-36,.16+rnd()**4*1.28);
-    }
-    for(let i=0;i<48;i++) {
-      const y=(rnd()-.5)*8;
-      g.globalAlpha=.1+rnd()*.24;
-      line(i%3?white:ink,rnd()*.86,78+rnd()*32,y,118,y-3,142,y+2,150+rnd()*75,y*.32);
-    }
-    g.globalAlpha=1;g.restore();
-    for(const side of [-1,1]){
-      g.save();g.scale(1,side);
-      line('#1c2e2c66',.95,43,8,64,22,53,31);
-      line('#fffae9a0',1,45,10,66,21,55,31);
-      line('#30302e99',.74,6,12,1,19,7,32,21,39);
-      line('#4047469f',.55,3,9,-6,21,-3,29);
-      dot('#33291b',24,23,4.9,3.6,.32);dot(gold,23.7,23,4,2.6,.32);
-      dot(dark,23,23,3,2.3,.32);dot(white,22,22,.95);
-      dot('#352d2d88',11,8,1.4,.72,-.6);
-      line('#653b2c99',.8,1,0,1,7,7,11);
-      g.restore();
-    }
-    // Lightly fray the outer edge of each brush stroke.
-    const field=g.getImageData(0,0,900,400),src=field.data.slice();
-    for(let j=3;j<397;j++)for(let i=3;i<897;i++){
-      const k=(j*900+i)*4;
-      const offset=Math.round((rnd()-.5)*2.2)+Math.round((rnd()-.5)*2)*900;
-      if(!src[k+3]&&!src[k+3+4*offset])continue;
-      for(let l=0;l<4;l++) field.data[k+l]=mix(src[k+l],src[k+4*offset+l],.46);
-    }
-    g.putImageData(field,0,0);
-    return sheet;
+  g.restore();
+  return g.canvas;
+}
+function lunarPool(g, px, py, r, t, disturb) {
+  const moon = (lunarPool.disk ??= moonDisk());
+  g.save();
+  g.translate(px, py);
+  glow(g, 0, 0, r * 4, r * 3.8, '#c2ebdb', 0.13);
+  glow(g, 0, 0, r * 1.9, r * 1.86, '#fff3cf', 0.21);
+  const rand = random(773),
+    alpha = g.globalAlpha;
+  const scale = g.getTransform().d;
+  const count = Math.max(20, Math.round(2 * r * scale)),
+    top = Math.round((py - r) * scale) / scale - py;
+  for (let j = 0; j < count; j++) {
+    const k = j / count,
+      flutter = 0.18 + 3.3 * k ** 5 + disturb * 5;
+    const dx = flutter * (0.54 * sin(60 * k + t) + 0.57 * sin(102 * k - t) + 0.26 * cos(310 * k + 2 * t));
+    g.globalAlpha = alpha * (0.91 - 0.18 * k - 0.095 * rand() ** 6);
+    g.drawImage(moon, 0, 276 * k, 276, 276 / count, -r + dx, top + j / scale, 2 * r, 1 / scale);
   }
-  const fish=inkScene.textures??=[paint(false),paint(true)];
-  const warp=document.createElement('canvas');warp.width=900;warp.height=600;
-  const pen=warp.getContext('2d');
-  let W,H,dpr,t=0,last=0,raf=0,progress=0,visible=true,ended=false,dark=false;
-  const title=root.querySelector('.lead'), cue=root.querySelector('.descend');
-  const waves=[],pointer={x:-900,y:-900,at:-10};
-  const smooth=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
-  const pond=pondPainting();
-  let span=0,dock=0,topbar=0,covered=false;
-  function geometry(){
-    const small=W/H<=1;
-    const p=progress, close=smooth(0,1,p), disappear=smooth(.01,.42,p);
-    const R=(dock-topbar)*.335;
-    const mid=H*.509-.5*p*span+.5*topbar*close;
-    const rx=mix(W*(small?(W<470?.458:.419):.32),R*.66,close);
-    const ry=mix(H*(small?.259:.262),R*.66,close);
-    const length=small?min(W*.59,H*.325):min(W*.313,H*.469,536);
-    const angle=(small?1.94:3.26)+orbit[0].phase+close*3.29;
-    return {small,p,close,mid,rx,ry,R,disappear,angle,unit:mix(length,R*1.48,close)};
+  for (let i = 0; i < 95; i++) {
+    const k = rand(),
+      x = (rand() - 0.5) * r * (2.4 - k) + sin(t * 1.2 + i) * 2;
+    g.globalAlpha = alpha * (1 - k) * (0.15 + 0.105 * sin(i + 1.25 * t)) * (1 - disturb * 0.65);
+    g.fillStyle = '#f7edca';
+    g.fillRect(x, r * (0.68 + k * 1.98), 3 + rand() * r * 0.63, rand() * 1.1 + 0.3);
   }
-  function ripple(x,y,age,weight=1) {
-    waves.push({x,y,start:t-age,weight});
-    if(waves.length>4) waves.shift();
-  }
-  const orbit=[{phase:0,bend:0,impulse:0},{phase:0,bend:0,impulse:0}];
-  function koi(index,dt,state){
-    const {small,rx,ry,mid,close}=state;
-    const actor=orbit[index];
-    const unit=state.unit*(index?.82+.16*close:1);
-    const scale=unit/408;
-    const a=state.angle+index*PI+(actor.phase-orbit[0].phase);
-    let x=W*.5+rx*cos(a),y=mid+ry*sin(a);
-    const heading=Math.atan2(ry*cos(a),-rx*sin(a));
-    const dist=Math.hypot(pointer.x-x,pointer.y-y);
-    const tap=(1-close)*max(0,1-(t-pointer.at)/3)*max(0,1-dist/(unit*1.45));
-    const bearing=Math.atan2(pointer.y-y,pointer.x-x)-heading;
-    actor.bend=mix(actor.bend,.43*tap*sin(bearing),min(1,dt*2));
-    actor.impulse=mix(actor.impulse,tap,min(1,dt*3));
-    // Briefly lean into a disturbance without abandoning the open space around the title.
-    actor.pullX=mix(actor.pullX||0,(pointer.x-x)*tap*.44,min(1,dt*2.6));
-    actor.pullY=mix(actor.pullY||0,(pointer.y-y)*tap*.44,min(1,dt*2.6));
-    x+=actor.pullX*(1-close);y+=actor.pullY*(1-close);
-    const pace=.96+.21*sin(.84*t+index)+actor.impulse*1.8;
-    actor.phase+=dt*pace*(small?.109:.076);
-    if(index)actor.phase=mix(actor.phase,orbit[0].phase,dt*.5);
-    const beat=t*1.68+close*6.4+actor.phase*5+index*2.3;
-    let tail=a;
-    for(let n=0;n<40;n++)tail-=unit/40/Math.hypot(rx*sin(tail),ry*cos(tail));
-    const dx=rx*(cos(tail)-cos(a)),dy=ry*(sin(tail)-sin(a));
-    const angle=Math.atan2(dy,dx)+actor.bend*.52;
-    const bow=min(.254,.32*Math.sqrt(max(0,1-Math.hypot(dx,dy)/unit)));
-    const foreshorten=Math.hypot(dx,dy)/unit;
-    pen.clearRect(0,0,900,600);
-    // Consecutive columns often share one rounded displacement. Paint each run once.
-    let from=0,previous=0;
-    for(let i=0;i<900;i++){
-      const f=(i-48)/816;
-      const wave=sin(beat-5.4*f)*pow(max(0,f),1.5)*(.083+actor.impulse*.039);
-      const arc=bow*sin(PI*f);
-      const offset=100+Math.round(816*(wave+arc+.012*sin(beat-1.7*f)));
-      if (offset===previous) continue;
-      if (i>from) pen.drawImage(fish[index],from,0,i-from,400,from,previous,i-from,400);
-      from=i;previous=offset;
-    }
-    pen.drawImage(fish[index],from,0,900-from,400,from,previous,900-from,400);
-    c.save();c.translate(x,y);c.rotate(angle);c.scale(scale*foreshorten,scale);
-    const halo=c.createRadialGradient(139,100,10,139,100,167);
-    halo.addColorStop(0,dark?'#bdd4cb45':'#41655a1c');
-    halo.addColorStop(.5,dark?'#8aa29924':'#5e6e620d');
-    halo.addColorStop(1,'transparent');
-    c.save();c.scale(1,.62);
-    c.fillStyle=halo;c.fillRect(-30,-80,340,360);c.restore();
+  g.restore();
+}
+function makeLettering(w, h, night, d) {
+  const small = w / h < 1.04;
+  const fs = small ? min(w * 0.166, h * 0.117) : min(w * 0.094, h * 0.156, 166);
+  const g = sheet(w, fs * 2.1, d);
+  let x = w / 2,
+    y = 1.06 * fs;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = night ? '#f1ebd9' : '#202d28';
+  g.letterSpacing = -fs * 0.046 + 'px';
+  g.font = 'italic 350 ' + fs + 'px "Newsreader Variable", Georgia, serif';
+  g.fillText('junnhwan', x - 2, y);
+  const size = clamp(fs * 0.128, 10.5, 16);
+  g.letterSpacing = size * 0.36 + 'px';
+  g.font = '450 ' + size + 'px "Newsreader Variable", Georgia, serif';
+  g.fillText('BE HERE NOW', x + size * 0.2, y + max(35, fs * 0.54));
+  return { img: g.canvas, fs };
+}
 
-    c.globalAlpha=.96;
-    if(progress>.55)c.imageSmoothingQuality='high';
-    c.drawImage(warp,-24,-150,450,300);
-    c.restore();
-    if(progress<.15 && !reduced.matches && dt && Math.floor(t/4.6+index*.5)!==Math.floor((t-dt)/4.6+index*.5))ripple(x,y,0,.48);
-    if(!actor.init){
-      ripple(x,y,index?1.74:1.14,.78);
-      actor.init=true;
-    }
+const lifetime = 2.48;
+function waveRadius(f, reach) {
+  return 4 + (reach - 4) * f * (1.36 - 0.36 * f);
+}
+
+// A feathered lens samples the painted pond once. Align both copies to the same
+// device pixels so the text and scales stay still as the sampling window grows.
+function bendWater(g, pond, patch, x, y, r, gain, d) {
+  if (r < 4 || gain < 0.035) return;
+  const width = min(12, r * 0.74),
+    outer = (r + width) * d;
+  const left = Math.floor(x * d - outer),
+    top = Math.floor(y * d - outer),
+    n = Math.ceil(outer * 2) + 2;
+  const cx = x * d - left,
+    cy = y * d - top;
+  const mask = patch.createRadialGradient(cx, cy, (r - width) * d, cx, cy, outer);
+  mask.addColorStop(0, 'transparent');
+  mask.addColorStop(0.5, '#000');
+  mask.addColorStop(1, 'transparent');
+  const zoom = 1 + (2.65 * gain * ease(4, 26, r)) / r;
+  patch.save();
+  patch.beginPath();
+  patch.rect(0, 0, n, n);
+  patch.clip();
+  patch.clearRect(0, 0, n, n);
+  patch.fillStyle = mask;
+  patch.fillRect(0, 0, n, n);
+  patch.globalCompositeOperation = 'source-in';
+  patch.drawImage(pond, x * d - cx / zoom, y * d - cy / zoom, n / zoom, n / zoom, 0, 0, n, n);
+  patch.restore();
+  g.globalAlpha = 0.88 * ease(0.035, 0.25, gain);
+  g.drawImage(patch.canvas, 0, 0, n, n, left / d, top / d, n / d, n / d);
+}
+
+function drawRipple(g, pond, patch, wave, reach, fade, d, night) {
+  const { x, y, phase } = wave;
+  const gain = fade * (1 - phase) ** 1.56;
+  bendWater(g, pond, patch, x, y, waveRadius(phase, reach), gain * wave.refraction, d);
+  for (let j = 0; j < 3; j++) {
+    const age = phase * lifetime - j * 0.165;
+    if (age < 0) break;
+    const r = waveRadius(age / lifetime, reach);
+    const alpha = gain * (j === 0 ? 0.22 + 0.78 * ease(0, 0.085, age) : ease(0, 0.14, age)) * (1 - j * 0.3);
+    const shade = night ? '#cce3d8' : '#38665c';
+    const grad = g.createLinearGradient(x - r, y - r, x + r, y + r);
+    grad.addColorStop(0, shade);
+    grad.addColorStop(0.48, 'transparent');
+    grad.addColorStop(1, shade);
+    g.beginPath();
+    g.arc(x, y, r, 0, tau);
+    g.strokeStyle = grad;
+    g.globalAlpha = alpha * 0.115;
+    g.lineWidth = 3.5;
+    g.stroke();
+    g.globalAlpha = alpha * (night ? 0.64 : 0.7);
+    g.lineWidth = j ? 0.93 : 1.18;
+    g.stroke();
+    g.beginPath();
+    g.arc(x, y, r - 1.6, 0, tau);
+    g.strokeStyle = night ? '#e4ebd8' : '#fffef7';
+    g.lineWidth = 1.12;
+    g.globalAlpha = alpha * (night ? 0.1 : 0.29);
+    g.stroke();
   }
-  function draw(dt){
-    dark=document.documentElement.classList.contains('dark');
-    const state=geometry();
-    c.clearRect(0,0,W,H);c.save();
-    pond.water(c,W,H,t,dark,state,pointer);
-    koi(0,dt,state);koi(1,dt,state);
-    pond.surface(c,W,H,t,dark,state);
-    for(let i=waves.length-1;i>=0;i--){
-      const {x,y,start,weight}=waves[i];
-      const age=t-start;
-      if(age>5){waves.splice(i,1);continue}
-      for(let ring=0;ring<4;ring++){
-        const f=(age-ring*.24)/4;
-        if(f<=0||f>=1)continue;
-        const r=(1-(1-f)**2)*min(W*.23,H*.29)*(.65+.35*weight);
-        c.lineWidth=ring%2?.68:1.14;
-        c.globalAlpha=(1-f)**1.7*(dark?.93:.72)*weight*(1-state.close);
-        const grad=c.createLinearGradient(x-r,y-r,x+r,y+r);
-        const shade=dark?'#b2c8bc':'#40635e';
-        grad.addColorStop(0,shade);grad.addColorStop(.5,'transparent');grad.addColorStop(1,shade);
-        c.strokeStyle=grad;
-        c.beginPath();c.ellipse(x,y,r,r*.93,0,0,tau);c.stroke();
+}
+
+export function inkScene(scene, signal, motion) {
+  const root = document.documentElement;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', '两尾锦鲤游过荷叶，轻点水面泛起涟漪');
+  const g = canvas.getContext('2d', { alpha: false });
+  if (!g) return;
+  const surface = sheet(1, 1),
+    patch = sheet(1, 1);
+  surface.canvas.setAttribute('aria-hidden', 'true');
+  const a = pondPainting();
+  scene.prepend(canvas, surface.canvas);
+  const header = root.querySelector('#masthead'),
+    brand = header.querySelector('.brand'),
+    cue = scene.querySelector('.descend');
+  const logo = brand.querySelector('svg').cloneNode(true);
+  logo.classList.add('returning');
+  logo.querySelector('.snout').remove();
+  scene.append(logo);
+  const rand = random(7324),
+    dust = Array.from({ length: 202 }, () => [rand(), rand(), rand(), rand()]);
+  const waves = [],
+    tracks = [{}, {}];
+  let w = 0,
+    h = 0,
+    d = 1,
+    t = 0,
+    frame = 0,
+    prev = 0,
+    visible = true,
+    move = 0,
+    p = 0,
+    bar,
+    travel,
+    small,
+    night,
+    still,
+    back,
+    type,
+    brandX,
+    brandY;
+  let nextDrop = 6.2,
+    beatStart = -1,
+    drop = null,
+    reach = 0,
+    wet = false;
+  const scroll = () => {
+    if (window.scrollY >= travel && header.classList.contains('stuck') && !still) return;
+    if (window.scrollY < h) visible = true;
+    if (still) header.classList.toggle('stuck', window.scrollY > bar);
+    move = 1;
+    start();
+  };
+  function addWave(x, y, power = 1, touch = false, age = 0) {
+    const born = touch ? performance.now() : t - age;
+    // When taps overlap, let the older lenses settle instead of cutting them off.
+    if (touch) {
+      let count = 0;
+      for (let i = waves.length - 1; i >= 0; i--) {
+        if (waves[i].touch && ++count >= 2) waves[i].settleAt ??= born;
       }
     }
-    c.restore();
+    waves.push({ x, y, power, touch, phase: 0, born, refraction: 1 });
+    if (waves.length > 5) {
+      const ambient = waves.findIndex((wave) => !wave.touch);
+      waves.splice(max(0, ambient), 1);
+    }
   }
-  let moved=false;
-  function start(){
-    if(!ended&&!raf&&!reduced.matches&&visible&&!covered&&!document.hidden) raf=requestAnimationFrame(frame);
-  }
-  function frame(now) {
-    raf=0;
-    const dt=last?min(.07,(now-last)/1000):0;
-    if(!last||dt>=.028||moved){t+=dt;draw(dt);last=now;moved=false;}
+  function refresh() {
+    if (!w) return;
+    night = root.classList.contains('dark');
+    still = motion.matches;
+    const s = sheet(w, h, d);
+    s.fillStyle = night ? '#0d2225' : '#f9f7f0';
+    s.fillRect(0, 0, w, h);
+    s.globalAlpha = night ? 0.32 : 0.6;
+    s.drawImage(a.base, -w * 0.03, -h * 0.05, w * 1.06, h * 1.11);
+    s.globalAlpha = 1;
+    glow(s, 0.018 * w, 0.24 * h, 0.42 * w, 0.6 * h, night ? '#478281' : '#90aea3', night ? 0.25 : 0.35);
+    glow(s, 0.98 * w, 0.88 * h, 0.44 * w, 0.62 * h, night ? '#408d88' : '#749c92', 0.3);
+    glow(s, 0.55 * w, 0.45 * h, 0.44 * w, 0.44 * h, night ? '#081419' : '#fffef9', 0.4);
+    const rand = random(732);
+    for (let i = 0; i < 33000; i++) {
+      s.globalAlpha = rand() * 0.052;
+      s.fillStyle = night ? '#cee0cd' : '#667a63';
+      s.fillRect(rand() * w, rand() * h, rand() + 0.6, 0.65);
+    }
+    back = s.canvas;
+    type = makeLettering(w, h, night, d);
+    move = 1;
+    paint(0);
+    scene.classList.add('painted');
     start();
   }
-  function resize(){
-    W=root.clientWidth;H=root.clientHeight;
-    if(!W||!H)return;
-    dpr=min(2,window.devicePixelRatio||1,Math.sqrt(4800000/(W*H)));
-    topbar=document.getElementById('masthead').offsetHeight;
-    dock=parseFloat(getComputedStyle(root.parentElement).marginBottom)+H;
-    span=reduced.matches?H:Math.max(1,H-dock);
-    if(reduced.matches)dock=topbar+140;
-    canvas.width=W*dpr;canvas.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);
-    waves.length=0;for(const a of orbit)a.init=false;
-    scroll(Math.min(1,Math.max(0,scrollY/span)));
-    draw(0);start();
+  function resize() {
+    w = scene.clientWidth;
+    h = scene.clientHeight;
+    if (!w || !h) return;
+    d = min(2, devicePixelRatio || 1, sqrt(3400000 / (w * h)));
+    canvas.width = Math.ceil(w * d);
+    canvas.height = Math.ceil(h * d);
+    g.setTransform(d, 0, 0, d, 0, 0);
+    surface.canvas.width = canvas.width;
+    surface.canvas.height = canvas.height;
+    surface.setTransform(d, 0, 0, d, 0, 0);
+    wet = false;
+    reach = min(w * 0.29, h * 0.39, 330);
+    patch.canvas.width = patch.canvas.height = Math.ceil(2 * (reach + 12) * d) + 2;
+    bar = header.offsetHeight;
+    const rest = bar + 28;
+    travel = max(1, h - rest);
+    small = w / h < 1.04;
+    const rr = brand.getBoundingClientRect();
+    brandX = rr.left + rr.width / 2;
+    brandY = bar * 0.5;
+    scene.parentElement.style.setProperty('--rest', rest + 'px');
+    waves.length = 0;
+    drop = null;
+    if (t < 0.5) {
+      addWave(w * (small ? 0.682 : 0.81), h * (small ? 0.27 : 0.48), 0.7, false, 0.86);
+      addWave(w * (small ? 0.32 : 0.19), h * (small ? 0.73 : 0.52), 0.6, false, 1.38);
+    }
+    refresh();
   }
-  function pointerEvent(e){
-    if(reduced.matches||progress>.35||e.target.closest('a,button'))return;
-    if(e.type==='pointermove'&&e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
-    const bounds=canvas.getBoundingClientRect();
-    const x=e.clientX-bounds.left,y=e.clientY-bounds.top;
-    if(e.type==='click')ripple(x,y,0,1.3);
-    Object.assign(pointer,{x,y,at:t});
+  // A shared slow orbit with a small, bounded timing offset for each fish.
+  // Water input affects the surface only, never the position or posture of a fish.
+  function orbitAngle() {
+    return (small ? -1.04 : 0) - 0.04 + (small ? 0.109 : 0.076) * t;
   }
-  function scroll(f){
-    covered=scrollY>=H-topbar;
-    const p=progress=reduced.matches?0:f;
-    const {disappear}=geometry();
-    root.style.setProperty('--lift',smooth(0,.25,p));
-    title.style.opacity=1-disappear;
-    title.style.transform=`translateY(${-p*span*.51}px) scale(${1+.08*disappear})`;
-    title.style.filter=disappear>0&&disappear<1?`blur(${disappear*4.2}px)`:'';
-    cue.style.opacity=1-smooth(0,.11,p);
-    cue.style.visibility=p>.12?'hidden':'visible';
-    moved=true;start();
+  function moveFish(kind, dt, coil, cx, cy, R, hush) {
+    const tr = tracks[kind],
+      calm = 1 - ease(0, 0.51, p);
+    const scale = small ? min(w * 0.54, h * 0.305) : min(w * 0.27, h * 0.426, 514);
+    const unit = mix(scale * (kind ? 0.83 : 1), R * 1.46, coil);
+    const drift = 0.064 * sin(t * 0.178 + kind * PI) + 0.014 * sin(t * 0.47 + kind * 2.7);
+    const angle = orbitAngle() + kind * PI + drift * (1 - coil) + coil * 3.05;
+    const rx = mix(w * (small ? 0.419 : 0.32), R * 0.68, coil);
+    const ry = mix(h * (small ? 0.268 : 0.274), R * 0.68, coil);
+    const x = cx + rx * cos(angle),
+      y = cy + ry * sin(angle);
+    const beat = 2 + kind * 2.23 + t * (kind ? 1.51 : 1.67) + 0.23 * sin(0.62 * t + kind * 1.6);
+    const depth = kind ? calm * 0.46 * (0.5 + 0.5 * sin(t * 0.23 - 1.37)) ** 2 : 0;
+    let tail = angle;
+    for (let i = 0; i < 25; i++) tail -= unit / 25 / max(1, hypot(rx * sin(tail), ry * cos(tail)));
+    const vx = rx * (cos(angle) - cos(tail)),
+      vy = ry * (sin(angle) - sin(tail));
+    const chord = hypot(vx, vy);
+    const arc = clamp(0.33 * sqrt(max(0, 1 - chord / unit)), 0.02, 0.23);
+    const facing = atan2(vy, vx);
+    const length = mix(chord, unit, 0.32);
+    swim(g, kind, kind, x, y, length, facing, arc, beat + coil * 4, 0, 1 - hush, night, depth);
+    if (
+      !still &&
+      p < 0.08 &&
+      dt &&
+      Math.floor((t + kind * 3.95) / 8.7) !== Math.floor((t - dt + kind * 3.95) / 8.7)
+    )
+      addWave(x, y, 0.47);
+    tr.x = x;
+    tr.y = y;
   }
-  const observer=new ResizeObserver(resize);
-  const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()});
-  const theme=new MutationObserver(()=>draw(0));
-  theme.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-  observer.observe(root);view.observe(root);
-  root.addEventListener('pointermove',pointerEvent);
-  root.addEventListener('click',pointerEvent);
-  document.addEventListener('visibilitychange',start);
-  reduced.addEventListener('change',resize);
-  resize();
-  return {
-    travel:()=>span,scroll,
-    dispose(){
-      ended=true;cancelAnimationFrame(raf);canvas.remove();observer.disconnect();view.disconnect();theme.disconnect();
-      root.removeEventListener('pointermove',pointerEvent);root.removeEventListener('click',pointerEvent);
-      document.removeEventListener('visibilitychange',start);
-      reduced.removeEventListener('change',resize);
+  function paint(dt) {
+    if (!back || !w) return;
+    p = still ? 0 : clamp(window.scrollY / travel);
+    const coil = ease(0.04, 0.635, p),
+      hush = ease(0.63, 0.806, p),
+      dock = ease(0.773, 1, p);
+    const cx = w * 0.5,
+      cy = mix(h * 0.506, (h - window.scrollY + bar) * 0.5, ease(0, 0.48, p));
+    const R = mix(
+      min(w * 0.205, h * 0.151, 133),
+      min(66, (h - window.scrollY - bar) * 0.379),
+      ease(0.44, 0.8, p),
+    );
+    const baseFade = ease(0.015, 0.645, p),
+      fade = 1 - ease(0.04, 0.5, p);
+    const earth = night ? '#101c1d' : '#f9f7f0';
+    g.globalAlpha = 1;
+    g.fillStyle = earth;
+    g.fillRect(0, 0, w, h);
+    if (p < 0.66) {
+      g.globalAlpha = 1 - baseFade;
+      g.drawImage(back, 0, 0, w, h);
+      g.globalAlpha = 1;
+      if (night) {
+        const mx = w * (small ? 0.735 : 0.688),
+          my = h * (small ? 0.205 : 0.215);
+        let delta = 0;
+        for (const tr of tracks) if (tr.x != null) delta += 1 - ease(0, 0.147 * w, hypot(mx - tr.x, my - tr.y));
+        g.save();
+        g.globalAlpha = fade;
+        lunarPool(g, mx, my, min(w * 0.068, h * 0.074), t, delta);
+        g.restore();
+      }
+      for (const [u, v, s, q] of dust) {
+        if (v * h < bar || (abs(u - 0.5) < 0.22 && abs(v - 0.5) < 0.22)) continue;
+        let x = u * w + 9 * sin(t * 0.15 + 7 * q),
+          y = v * h + 8 * cos(t * 0.18 + 23 * u) - h * p * 0.36;
+        const lit = 0.5 + 0.5 * cos(q * 75 + t * 0.81);
+        g.globalAlpha = fade * (0.1 + lit * 0.36);
+        dot(
+          g,
+          x,
+          y,
+          (0.37 + 1.6 * s ** 5) * (night ? 0.91 : 1),
+          q < 0.3 ? '#bc8c46' : night ? '#a1c8bd' : '#42695c',
+        );
+      }
+      g.globalAlpha = 1;
+    }
+    if (p > 0.15 && p < 0.89) {
+      const ring = ease(0.15, 0.595, p) * (1 - ease(0.746, 0.89, p));
+      g.save();
+      g.translate(cx, cy);
+      g.scale(mix(w * 0.32, R, coil) / 250, mix(h * 0.26, R, coil) / 250);
+      g.rotate(orbitAngle() + coil * 3.05 + 0.37);
+      g.globalAlpha = ring * 0.81;
+      for (let k = 0; k < 2; k++) {
+        if (night) g.filter = k ? 'invert(1) sepia(.42)' : 'brightness(1.6)';
+        g.drawImage(a.ring[k], -300, -300, 600, 600);
+        g.rotate(PI);
+      }
+      g.restore();
+    }
+    if (hush < 1) {
+      moveFish(0, dt, coil, cx, cy, R, hush);
+      moveFish(1, dt, coil, cx, cy, R, hush);
+    }
+    if (fade > 0.001) {
+      const scale = small ? min(w * 0.18, h * 0.13) : min(w * 0.094, h * 0.15);
+      const onPad = (i, x, y, s, rot, alpha) => {
+        let tx = x * w + 2.1 * sin(t * 0.26 + y),
+          ty =
+            (y < 0.5 ? max(bar + scale * s * 0.76, y * h) : y * h) +
+            2.2 * cos(t * 0.28 + x) -
+            p * h * (y < 0.5 ? 0.14 : 0.54);
+        let tilt = 0;
+        for (const wave of waves) {
+          const age = wave.touch ? wave.phase : (t - wave.born) / lifetime;
+          const radius = wave.touch ? waveRadius(age, reach) : (1 - (1 - age) ** 2) * min(w * 0.29, h * 0.39);
+          const delta = (hypot(wave.x - tx, wave.y - ty) - radius) / scale;
+          const strength = wave.touch ? ease(0, 0.052, age) : 1;
+          if (abs(delta) < 1.3 && age < 1)
+            tilt += sin(delta * 3.1) * strength * wave.power * (1 - age) * ease(1.3, 0, abs(delta));
+        }
+        plant(
+          g,
+          i,
+          tx,
+          ty + tilt * 6,
+          scale * s,
+          rot + 0.035 * sin(t * 0.16 + 5 * x) + tilt * 0.042,
+          fade * alpha * (night ? 0.77 : 1),
+          night,
+        );
+      };
+      onPad(1, small ? 0.036 : 0.087, small ? 0.115 : 0.166, 0.52, 2.1, 0.5);
+      onPad(0, small ? -0.039 : -0.002, small ? 0.176 : 0.231, 0.94, 0.75, 0.9);
+      onPad(2, small ? 1.08 : 1.01, small ? 0.84 : 0.79, 1.22, -2.44, 0.84);
+      onPad(1, 0.919, 0.947, 0.86, -0.72, 0.69);
+      onPad(0, 1.042, 0.99, 0.67, 1.53, 0.91);
+      onPad(3, small ? 0.889 : 0.909, small ? 0.873 : 0.835, 0.53, 0.49, 0.99);
+      if (night)
+        for (let i = 0; i < 11; i++) {
+          const x = w * (0.86 + 0.12 * sin(i * 61 + t * 0.19)),
+            y = h * (0.78 + 0.143 * cos(i * 23 + t * 0.18));
+          const z = fade * (0.5 + 0.5 * cos(t * 1.36 + 11 * i)) ** 2;
+          glow(g, x, y, 13, 13, '#f3c567', z * 0.48);
+          g.globalAlpha = z;
+          dot(g, x, y, 1.54, '#fff1ab');
+          g.globalAlpha = 1;
+        }
+      const showName = 1 - ease(0.012, 0.385, p);
+      g.save();
+      g.globalAlpha = showName;
+      g.drawImage(type.img, 0, h * 0.514 - type.fs * 0.95 - p * travel * 0.5, w, type.fs * 2.1);
+      g.restore();
+      if (!still && p < 0.075 && t > nextDrop) {
+        drop = { x: w * (0.245 + 0.51 * rand()), y: h * (rand() > 0.5 ? 0.757 : 0.234), at: t };
+        nextDrop = t + 10 + rand() * 8;
+      }
+      if (drop) {
+        let f = (t - drop.at) / 0.395;
+        if (f < 1) {
+          g.globalAlpha = sin(PI * f) * fade * 0.59;
+          dot(g, drop.x, drop.y - 23 * (1 - f * f), 2.1, night ? '#eddfb5' : '#718984');
+          g.globalAlpha = 1;
+        } else {
+          addWave(drop.x, drop.y, 0.68, false);
+          drop = null;
+        }
+      }
+      for (let i = waves.length - 1; i >= 0; i--) {
+        const wave = waves[i];
+        if (wave.touch) continue;
+        const age = t - wave.born,
+          span = 3.47;
+        if (age >= span) {
+          waves.splice(i, 1);
+          continue;
+        }
+        const amp = fade * wave.power * (1 - age / span) ** 1.48;
+        const radius = min(w * 0.29, h * 0.39) * 0.47;
+        for (let j = 0; j < 4; j++) {
+          const f = (age - j * 0.173) / span;
+          if (f <= 0) continue;
+          const r = (1 - (1 - f) ** 2) * radius;
+          const grad = g.createLinearGradient(wave.x - r, wave.y - r, wave.x + r, wave.y + r);
+          const shade = night ? '#d4e8cf' : '#3a655e';
+          grad.addColorStop(0, shade);
+          grad.addColorStop(0.48, 'transparent');
+          grad.addColorStop(1, shade);
+          g.globalAlpha = clamp(amp * (0.91 - 0.12 * j));
+          g.strokeStyle = grad;
+          g.lineWidth = j ? 0.8 : 1.18;
+          g.beginPath();
+          g.arc(wave.x, wave.y, r, 0, tau);
+          g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    const inPlace = ease(0.97, 1, p);
+    brand.style.opacity = String(max(1 - ease(0.045, 0.36, p), inPlace));
+    brand.style.pointerEvents = Number(brand.style.opacity) < 0.2 ? 'none' : '';
+    logo.style.opacity = String(ease(0.654, 0.764, p) * (1 - inPlace));
+    const radius = mix(min(119, w * 0.24), brand.offsetWidth, dock);
+    const startY = max(bar + 40, cy);
+    const mx = mix(cx, brandX, dock),
+      my = mix(startY, brandY, dock) + sin(dock * PI) * 12;
+    logo.style.transform =
+      'translate3d(' +
+      (mx - radius * 0.5) +
+      'px,' +
+      (my - radius * 0.5) +
+      'px,0) scale(' +
+      radius / 64 +
+      ') rotate(' +
+      (1 - hush) * -30 +
+      'deg)';
+    cue.style.opacity = String(1 - ease(0, 0.118, p));
+    cue.style.visibility = p > 0.123 ? 'hidden' : 'visible';
+    header.classList.toggle('stuck', still ? window.scrollY > bar : p >= 1);
+  }
+  function run(now) {
+    frame = 0;
+    if (signal.aborted || !visible || document.hidden) return;
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const wave = waves[i];
+      if (!wave.touch) continue;
+      wave.phase = clamp((now - wave.born) / (1000 * lifetime));
+      if (wave.settleAt != null) wave.refraction = 1 - ease(0, 155, now - wave.settleAt);
+      if (wave.phase >= 1) waves.splice(i, 1);
+    }
+    const elapsed = now - prev;
+    if (move || !prev || elapsed >= 32) {
+      const dt = still || !prev ? 0 : min(0.078, elapsed / 1000);
+      prev = now;
+      t += dt;
+      paint(dt);
+      move = 0;
+    }
+    // Only the small moving crests need to follow every display refresh.
+    if (wet) {
+      surface.clearRect(0, 0, w + 1, h + 1);
+      wet = false;
+    }
+    if (!still && p < 0.5) {
+      for (const wave of waves) {
+        if (!wave.touch) continue;
+        drawRipple(surface, canvas, patch, wave, reach, 1 - ease(0.04, 0.5, p), d, night);
+        wet = true;
+      }
+    }
+    if (!still && window.scrollY < travel) start();
+  }
+  function start() {
+    if (!signal.aborted && visible && !document.hidden && !frame) frame = requestAnimationFrame(run);
+  }
+  function rippleAt(e) {
+    if (still || p > 0.3 || e.target.closest('a,button')) return;
+    const rect = scene.getBoundingClientRect(),
+      x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+    addWave(x, y, 1.25, true);
+    start();
+  }
+  function jump(e) {
+    e.preventDefault();
+    if (still) {
+      window.scrollTo(0, h - bar);
+      return;
+    }
+    let first,
+      from = window.scrollY;
+    if (beatStart !== -1) cancelAnimationFrame(beatStart);
+    const tick = (now) => {
+      if (signal.aborted) return;
+      first ??= now;
+      const s = clamp((now - first) / 1320);
+      window.scrollTo(0, mix(from, travel + 1, 0.5 - 0.5 * cos(PI * s)));
+      if (s < 1) beatStart = requestAnimationFrame(tick);
+      else beatStart = -1;
+    };
+    beatStart = requestAnimationFrame(tick);
+  }
+  const cancel = () => {
+    if (beatStart !== -1) {
+      cancelAnimationFrame(beatStart);
+      beatStart = -1;
     }
   };
+  window.addEventListener('wheel', cancel, { passive: true, signal });
+  window.addEventListener('touchstart', cancel, { passive: true, signal });
+  window.addEventListener('scroll', scroll, { passive: true, signal });
+  scene.addEventListener('click', rippleAt, { signal });
+  cue.addEventListener('click', jump, { signal });
+  document.addEventListener('visibilitychange', scroll, { signal });
+  window.addEventListener('themechange', refresh, { signal });
+  motion.addEventListener('change', resize, { signal });
+  const size = new ResizeObserver(() => {
+    if (w !== scene.clientWidth || h !== scene.clientHeight || bar !== header.offsetHeight) resize();
+  });
+  const view = new IntersectionObserver((changes) => {
+    visible = changes[changes.length - 1].isIntersecting;
+    if (visible) scroll();
+  });
+  size.observe(scene);
+  size.observe(header);
+  view.observe(scene);
+  signal.addEventListener('abort', () => {
+    size.disconnect();
+    view.disconnect();
+    cancel();
+    cancelAnimationFrame(frame);
+    brand.style.opacity = '';
+    brand.style.pointerEvents = '';
+    canvas.remove();
+    surface.canvas.remove();
+    logo.remove();
+    scene.classList.remove('painted');
+  });
+  resize();
+  Promise.allSettled([
+    document.fonts.load('italic 350 96px "Newsreader Variable"', 'junnhwan'),
+    document.fonts.load('450 13px "Newsreader Variable"', 'BE HERE NOW'),
+  ]).then(() => {
+    if (!signal.aborted && w) {
+      type = makeLettering(w, h, night, d);
+      move = 1;
+      start();
+    }
+  });
 }

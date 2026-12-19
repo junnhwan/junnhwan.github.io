@@ -1,5 +1,5 @@
 .journey{
-  --height:max(552px,100svh);--rest:clamp(211px,25svh,256px);
+  --height:max(440px,100svh);--rest:calc(var(--bar) + 28px);
   position:relative;height:calc(2 * var(--height) - var(--rest));
   margin-bottom:calc(var(--rest) - var(--height));pointer-events:none;
 }
@@ -8,37 +8,57 @@
 .lead{pointer-events:none;position:absolute;top:50%;left:0;right:0;text-align:center;translate:0 -40%}
 .lead h1{font:italic 340 min(9.7vw,15svh,166px)/1.06 var(--book);letter-spacing:-.052em;margin-right:.06em}
 .lead p{font:430 clamp(12px,1vw,16px)/1.6 var(--book);margin-top:clamp(14px,2.7svh,32px);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase}
-.descend{position:absolute;bottom:max(3.5%,env(safe-area-inset-bottom));left:50%;translate:-50% 0;color:var(--ink);padding:6px 14px}
+/* Until the canvas has painted, the real heading is also the visual fallback. */
+.scene.painted .lead{width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+.returning{width:64px;height:64px;position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none;color:var(--ink)}
+.descend{position:absolute;left:50%;translate:-50% 0;color:var(--ink);padding:6px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;bottom:max(3.5%,env(safe-area-inset-bottom));font:500 12px/1.3 var(--book);letter-spacing:.24em}
+.descend svg{width:40px;height:44px}
+.descend span{padding-left:.24em}
+.descend:hover{color:var(--accent)}
 .descend path{animation:dip 3s cubic-bezier(.4,0,.6,1) infinite}
 .descend:hover path{stroke:var(--accent);stroke-width:1.65}
 .descend ellipse{transform-origin:22px 39px;animation:ebb 3s infinite ease-out}
 .descend ellipse:first-child{animation-delay:.22s}
 @keyframes dip{0%,100%{transform:translateY(-3px)}40%{transform:translateY(4px)}}
 @keyframes ebb{0%,25%{transform:scale(.8)}68%,100%{transform:scale(1.17);opacity:0}}
-.home-feed{position:relative;background:var(--paper);padding:18px 0 80px}
-.scene:after{content:"";position:absolute;inset:0 0 auto;height:var(--bar);pointer-events:none;background:linear-gradient(var(--paper),transparent);opacity:var(--lift,0)}
-.notes{max-width:990px}
+.home-feed{position:relative;background:var(--paper);padding:20px 0 80px}
+.notes{max-width:980px}
 .notes .section-head{margin-bottom:24px}
-.notes .section-head h2{font-weight:480}
+.notes .section-head h2{font-size:clamp(24px,2.1vw,30px);font-weight:570;scroll-margin-top:calc(var(--bar) + 28px)}
+.notes .section-head h2:after{content:"Recent";font:italic 380 .68em/1 var(--book);letter-spacing:0;margin-left:16px;color:var(--muted)}
 .recent{border-top:1px solid var(--line)}
-.entry{display:grid;grid-template-columns:12% 1fr auto;align-items:baseline;gap:5%;padding:36px 0;border-bottom:1px solid var(--line)}
-.entry time{font:400 13px var(--mono);color:var(--muted)}
-.entry h3{font:530 clamp(20px,1.75vw,25px)/1.52 var(--book);text-wrap:pretty;transition:color .3s}
-.entry p{font:400 15px/1.94 var(--sans);color:var(--muted);margin-top:11px;text-wrap:pretty}
+.entry{display:grid;position:relative;grid-template-columns:11% minmax(0,1fr) auto;align-items:baseline;gap:4%;padding:32px 0 33px}
+.entry time{font:400 12px var(--mono);letter-spacing:-.028em;color:var(--muted)}
+.entry h3{font:520 clamp(20px,1.75vw,25px)/1.52 var(--book);letter-spacing:.004em;text-wrap:pretty;overflow-wrap:anywhere;transition:color .3s}
+.entry p{font:400 15px/1.87 var(--sans);color:var(--muted);margin-top:9px;text-wrap:pretty}
 .entry svg{align-self:center;color:var(--muted);transition:transform .35s var(--out)}
-.entry:hover h3,.to-archive:hover{color:var(--accent)}
-.entry:hover svg{transform:translate(3px,-3px)}
+.entry:is(:hover,:focus-visible) h3,.to-archive:hover{color:var(--accent)}
+.entry:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,var(--muted) -75%,var(--line) 16%,var(--line) 86%,transparent);transform-origin:left}
+.entry h3 span{background:linear-gradient(175deg,transparent 28%,color-mix(in srgb,var(--emphasis) 12%,transparent) 90%,transparent 99%) no-repeat left bottom/0% 50%;transition:background-size .45s var(--out)}
+.entry:is(:hover,:focus-visible) h3 span{background-size:100% 50%}
+.entry:is(:hover,:focus-visible) svg{color:var(--accent);transform:translate(3px,-3px)}
+.entry.reveal time,.entry.reveal h3,.entry.reveal p,.entry.reveal svg{animation:entry-appear .58s var(--out) backwards}
+.entry.reveal h3{animation-delay:55ms}
+.entry.reveal p{animation-delay:115ms}
+.entry.reveal svg{animation-delay:170ms}
+.entry.reveal:after{animation:entry-divider .75s .07s var(--out) backwards}
+@keyframes entry-appear{from{opacity:.12;filter:blur(3.2px);transform:translateY(7px)}to{opacity:1;filter:none;transform:none}}
+@keyframes entry-divider{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .to-archive{font:500 16px var(--book);display:flex;align-items:center;gap:15px;width:fit-content;margin:50px auto 0;padding:10px 0}
+@media(max-width:1100px){
+  .entry{grid-template-columns:13% minmax(0,1fr) auto;gap:3%}
+}
 @media(max-width:820px){
-  .bar{width:89vw}
-  .bar .brand svg{width:38px}
-  .journey{--rest:195px}
-  .entry{grid-template-columns:1fr auto;gap:12px;padding:26px 0}
+  .entry{grid-template-columns:minmax(0,1fr) auto;gap:9px 16px;padding-block:24px}
   .entry time{grid-column:1/-1;font-size:12px}
   .entry p{font-size:14px}
   .entry svg{align-self:start;margin-top:6px;width:16px}
   .home-feed{padding-bottom:50px}
   .notes .section-head{margin-bottom:18px}
+}
+@media(max-width:560px){
+  .notes .section-head h2:after{display:none}
+  .descend{bottom:3%}
 }
 @media (max-aspect-ratio: 1/1) {
   .lead h1{font-size:min(17.4vw,12svh)}

@@ -10,12 +10,13 @@ const recentPosts = (await getCollection('blog', ({ data }) => !data.draft))
 ---
 <BaseLayout title="junnhwan · Be here now" description="junnhwan 的博客。">
   <div class="journey">
-    <section class="scene" aria-label="墨游，轻触水面泛起涟漪">
+    <section class="scene" aria-label="锦鲤荷塘，轻触水面泛起涟漪">
       <div class="lead">
         <h1>junnhwan</h1>
         <p lang="en">Be here now</p>
       </div>
       <a class="descend" href="#recent-title" aria-label="向下浏览最近更新">
+        <span>最近更新</span>
         <svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true" fill="none" stroke="currentColor">
           <ellipse cx="22" cy="39" rx="19" ry="6" opacity=".37"/>
           <ellipse cx="22" cy="39" rx="10" ry="3.3" opacity=".65"/>
@@ -34,7 +35,7 @@ const recentPosts = (await getCollection('blog', ({ data }) => !data.draft))
         {recentPosts.map(({ slug, data }) => (
           <a class="entry" href={`/blog/${slug}/`}>
             <time datetime={data.pubDate.toISOString()}>{formatDate(data.pubDate).replaceAll('-', '.')}</time>
-            <div><h3>{data.title}</h3><p>{data.description}</p></div>
+            <div><h3><span>{data.title}</span></h3><p>{data.description}</p></div>
             <Icon name="out" size={18} />
           </a>
         ))}
@@ -46,32 +47,22 @@ const recentPosts = (await getCollection('blog', ({ data }) => !data.draft))
 <script>
   import { inkScene } from '../lib/ink/scene.js';
   document.addEventListener('astro:page-load', () => {
-    const root = document.querySelector<HTMLElement>('.journey .scene');
-    const bar = document.getElementById('masthead');
-    if (!root || !bar) return;
+    const scene = document.querySelector<HTMLElement>('.journey .scene');
+    if (!scene || scene.classList.contains('painted')) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const scene = inkScene(root, motion);
     const controller = new AbortController();
-    const { signal } = controller;
-    function update() {
-      const length = scene.travel();
-      bar?.classList.toggle('stuck', scrollY > (motion.matches ? 34 : length * .89));
-      scene.scroll(Math.min(1, Math.max(0, scrollY / length)));
-    }
-    window.addEventListener('scroll', update, { passive: true, signal });
-    window.addEventListener('resize', update, { signal });
-    motion.addEventListener('change', update, { signal });
-    root.querySelector('.descend')?.addEventListener('click', event => {
-      event.preventDefault();
-      scrollTo({
-        top: motion.matches ? scene.travel() - bar.offsetHeight : scene.travel(),
-        behavior: motion.matches ? 'instant' : 'smooth',
-      });
-    }, { signal });
-    update();
-    document.addEventListener('astro:before-swap', () => {
-      controller.abort();
-      scene.dispose();
-    }, { once: true });
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
+    inkScene(scene, controller.signal, motion);
+
+    if (motion.matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (entry.boundingClientRect.top > innerHeight * .2) entry.target.classList.add('reveal');
+      }
+    }, { rootMargin: '0px 0px 8px' });
+    document.querySelectorAll('.recent .entry').forEach(item => observer.observe(item));
+    controller.signal.addEventListener('abort', () => observer.disconnect());
   });
 </script>

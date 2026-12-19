@@ -42,13 +42,25 @@ import Icon from './Icon.astro';
     let selected = 0;
     let links: HTMLAnchorElement[] = [];
 
+    function highlight(node: HTMLElement, text: string, query: string) {
+      const start = query ? text.toLocaleLowerCase().indexOf(query) : -1;
+      if (start < 0) {
+        node.textContent = text;
+        return;
+      }
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(start, start + query.length);
+      node.append(text.slice(0, start), mark, text.slice(start + query.length));
+    }
+
     function render() {
       const q = input.value.trim().toLocaleLowerCase();
       const items = posts.flatMap(post => {
-        const primary = [post.title,post.description,post.category,...post.tags].some(s => s.toLocaleLowerCase().includes(q));
-        const start = primary ? -1 : post.text.toLocaleLowerCase().indexOf(q);
-        if (!primary && start < 0) return [];
-        const line = primary ? post.tags.join('  /  ') : '…' + post.text.slice(Math.max(0, start - 23), start + q.length + 45) + '…';
+        const primary = [post.title, post.category, ...post.tags].some(s => s.toLocaleLowerCase().includes(q));
+        const start = q ? post.text.toLocaleLowerCase().indexOf(q) : -1;
+        if (!primary && start < 0 && !post.description.toLocaleLowerCase().includes(q)) return [];
+        const line = start < 0 ? post.description
+          : '…' + post.text.slice(Math.max(0, start - 18), start + q.length + 56) + '…';
         return [{ post, line, primary }];
       }).sort((a,b) => Number(b.primary) - Number(a.primary));
 
@@ -58,9 +70,9 @@ import Icon from './Icon.astro';
         const link = document.createElement('a');
         link.href = post.href;
         const title = document.createElement('strong');
-        title.textContent = post.title;
+        highlight(title, post.title, q);
         const excerpt = document.createElement('small');
-        excerpt.textContent = line;
+        highlight(excerpt, line, q);
         link.append(title, excerpt);
         if (i === 0) link.className='pick';
         return link;

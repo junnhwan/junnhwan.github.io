@@ -1,12 +1,13 @@
-export function calculateReadingTime(content: string): string {
-  const wordsPerMinute = 300;
-  // Remove markdown formatting and whitespace
-  const cleanContent = content
-    .replace(/[#*`~_\[\]()]/g, '')
-    .replace(/\s+/g, '');
-  const wordCount = cleanContent.length;
-  const minutes = Math.ceil(wordCount / wordsPerMinute);
-  return `${minutes} min read`;
+import type { CollectionEntry } from 'astro:content';
+
+export function calculateReadingTime(post: CollectionEntry<'blog'>): number {
+  // Count the visible label of a link, not its URL or image path. Each HTML
+  // entity represents a single character in the rendered article.
+  const text = post.rendered?.html
+    ?.replace(/<[^>]*>/g, '')
+    .replace(/&(?:\w+|#\d+|#x[\da-f]+);/gi, 'x')
+    ?? post.body.replace(/!\[[^\]]*\]\([^)]+\)/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  return Math.max(1, Math.ceil(text.replace(/\s+/g, '').length / 300));
 }
 
 export function formatDate(date: Date): string {

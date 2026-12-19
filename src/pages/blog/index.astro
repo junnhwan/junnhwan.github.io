@@ -15,7 +15,7 @@ const tags = groupPosts(posts, 'tag');
   <div class="wrap inner">
     <div class="chapter">
       <h1>文章<em aria-hidden="true">Writing</em></h1>
-      <button class="find" data-do="search"><Icon name="search" size={18} /> 搜索文章 <kbd>⌘ K</kbd></button>
+      <button class="find" data-do="search"><Icon name="search" size={18} /> 搜索文章 <kbd>Ctrl K</kbd></button>
     </div>
     <div class="index-grid" id="writing">
       <section aria-labelledby="list-heading">
@@ -26,17 +26,18 @@ const tags = groupPosts(posts, 'tag');
           </button>
         </div>
         <div class="post-list">
-          {posts.map(({ slug, data, body }) => {
+          {posts.map(post => {
+            const { slug, data } = post;
             const date = formatDate(data.pubDate);
-            const minutes = calculateReadingTime(body).replace(' min read', ' 分钟阅读');
+            const minutes = calculateReadingTime(post);
             return (
               <a class="row" href={`/blog/${slug}/`} data-slug={slug}
                  data-category={data.category || 'Tech'} data-tags={JSON.stringify(data.tags)}>
                 <div class="row-text">
                   <div class="meta">
                     <time datetime={date}>{date.replaceAll('-', '.')}</time>
-                    <span>{minutes}</span>
-                    <i hidden aria-label="已收藏" role="img"><Icon name="bookmark" size={14} /></i>
+                    <span>{minutes} 分钟阅读</span>
+                    <i class="stamp" hidden aria-label="已收藏" role="img">藏</i>
                   </div>
                   <h3>{data.title}</h3>
                   <p>{data.description}</p>
@@ -84,6 +85,8 @@ const tags = groupPosts(posts, 'tag');
   function setupWriting() {
     const root = document.getElementById('writing');
     if (!root) return;
+    const shortcut = document.querySelector('.find kbd');
+    if (shortcut && /Macintosh|iPhone|iPad/.test(navigator.userAgent)) shortcut.textContent = '⌘ K';
     const controller = new AbortController();
     const { signal } = controller;
     document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });

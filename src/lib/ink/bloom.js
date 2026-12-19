@@ -52,7 +52,7 @@ export async function turnPage(button){
     try { localStorage.setItem('theme',night?'dark':'light') } catch {}
     const toggle=document.querySelector('#theme-toggle');
     toggle?.setAttribute('aria-label',night?'浅色模式':'深色模式');
-    document.querySelector('meta[name=theme-color]').content=night?'#101c1d':'#f8f6ef';
+    document.querySelector('meta[name=theme-color]').content=night?'#101c1d':'#f9f7f0';
     window.dispatchEvent(new CustomEvent('themechange',{detail:{isDark:night}}));
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -73,7 +73,7 @@ export async function turnPage(button){
     }));
     const effect=root.animate(night?frames:frames.reverse(),{
       pseudoElement:night?'::view-transition-new(root)':'::view-transition-old(root)',
-      duration:night?1160:990,fill:'both',
+      duration:night?900:800,fill:'both',
       easing:night?'cubic-bezier(.42,.04,.27,1)':'cubic-bezier(.49,.07,.32,1)'
     });
     await transition.finished;

@@ -27,7 +27,16 @@ const { post, next } = Astro.props;
 const { title, description, tags, category, pubDate } = post.data;
 const { Content, headings } = await post.render();
 const outline = headings.filter(({ depth }) => depth === 2 || depth === 3);
-const readingTime = calculateReadingTime(post.body).replace(' min read', ' 分钟阅读');
+const readingTime = calculateReadingTime(post);
+const kind = tags.includes('个人项目') || post.slug.includes('vid-lens') ? 'peaks'
+  : post.slug.startsWith('open-source-') ? 'koi'
+  : category === 'Weekly' ? 'lotus' : 'reeds';
+const split = title.indexOf('：');
+const prefix = split > 0 && split <= 18 ? title.slice(0, split) : '';
+const headline = prefix ? title.slice(split + 1) : title;
+// Keep short runs of bilingual terms together when the title wraps.
+const terms = kind === 'koi' ? headline.search(/[A-Za-z]/) : -1;
+const line = (terms > 0 ? headline.slice(terms) : headline).split(/([a-zA-Z][a-zA-Z0-9.\-]*)/);
 ---
 
 <BaseLayout title={title + ' · junnhwan'} description={description} keywords={tags.join(', ')} ogType="article">
@@ -36,18 +45,25 @@ const readingTime = calculateReadingTime(post.body).replace(' min read', ' 分�
     <meta property="article:published_time" content={pubDate.toISOString()} />
     {tags.map(tag => <meta property="article:tag" content={tag} />)}
   </Fragment>
-  <div class="wrap reading" data-reader={post.slug}>
+  <div class="wrap reading" data-reader={post.slug} data-kind={kind}>
     <header class="post-heading" id="article-top">
       <a class="back" href="/blog/"><Icon name="left" size={17} /> 全部文章</a>
-      <h1>{title}</h1>
+      <h1 aria-label={title}>
+        {prefix && (
+          <span class:list={['overture', { en: prefix.startsWith('Weekly') }]}>{prefix}<span class="separator">：</span></span>
+        )}{terms > 0 && headline.slice(0, terms)}<span class:list={{ phrase: terms > 0 }}>{line.map((part, i) =>
+          i % 2 === 1 ? <span class="roman">{part}</span> : part
+        )}</span>
+      </h1>
       <div class="byline">
         <strong><a href="/about/">junnhwan</a></strong>
         <time datetime={pubDate.toISOString()}>{formatDate(pubDate).replaceAll('-', '.')}</time>
-        <span><Icon name="clock" size={15} />{readingTime}</span>
+        <span><Icon name="clock" size={15} />{readingTime} 分钟阅读</span>
       </div>
       <nav class="tags" aria-label="文章标签">
         {tags.map(tag => <a href={'/blog/?tag=' + encodeURIComponent(tag)}># {tag}</a>)}
       </nav>
+      <canvas class="head-art" width="720" height="440" aria-hidden="true"></canvas>
     </header>
 
     <div class="reading-grid">
@@ -62,14 +78,12 @@ const readingTime = calculateReadingTime(post.body).replace(' min read', ' 分�
       </div>
       <div class="text-block">
         <ArticleEnhancer><Content /></ArticleEnhancer>
+        <div class="finish" aria-hidden="true"><canvas width="212" height="164"></canvas></div>
         {next && (
-          <Fragment>
-            <div class="finish" aria-hidden="true"><i></i></div>
-            <a class="after" href={'/blog/' + next.slug + '/'}>
-              <span>接着读 <Icon name="right" size={18} /></span>
-              <h3>{next.data.title}</h3>
-            </a>
-          </Fragment>
+          <a class="after" href={'/blog/' + next.slug + '/'}>
+            <span>接着读 <Icon name="right" size={18} /></span>
+            <h3>{next.data.title}</h3>
+          </a>
         )}
       </div>
       <TableOfContents headings={outline} />
@@ -77,3 +91,22 @@ const readingTime = calculateReadingTime(post.body).replace(' min read', ' 分�
     <ReadingProgressBar />
   </div>
 </BaseLayout>
+<script>
+  import { vignette, finial } from '../../lib/ink/art.js';
+
+  document.addEventListener('astro:page-load', () => {
+    const reader = document.querySelector<HTMLElement>('.reading[data-kind]');
+    if (!reader) return;
+    const art = reader.querySelector<HTMLCanvasElement>('.head-art')!;
+    const end = reader.querySelector<HTMLCanvasElement>('.finish canvas')!;
+    if (!art.getContext('2d') || !end.getContext('2d')) return;
+    const draw = () => {
+      const night = document.documentElement.classList.contains('dark');
+      vignette(art, reader.dataset.kind, night);
+      finial(end, night);
+    };
+    draw();
+    window.addEventListener('themechange', draw);
+    document.addEventListener('astro:before-swap', () => window.removeEventListener('themechange', draw), { once: true });
+  });
+</script>

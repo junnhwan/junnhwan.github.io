@@ -20,6 +20,7 @@ export function setupControls(root: HTMLElement) {
   const type = root.querySelector<HTMLDialogElement>('dialog.type')!;
   const zoom = root.querySelector<HTMLDialogElement>('dialog.zoom')!;
   const outline = root.querySelector<HTMLDialogElement>('dialog.outline');
+  const marker = root.querySelector('.stream .minnow')?.cloneNode(true);
   const toast = document.getElementById('toast');
   const saveButton = root.querySelector<HTMLButtonElement>('[data-do="save"]')!;
   const template = root.querySelector<HTMLTemplateElement>('[data-copy-control]')!;
@@ -72,6 +73,7 @@ export function setupControls(root: HTMLElement) {
   function showBookmark(saved: boolean) {
     saveButton.setAttribute('aria-pressed', String(saved));
     saveButton.title = saved ? '取消收藏' : '收藏文章';
+    saveButton.setAttribute('aria-label', saveButton.title);
   }
 
   function showPhoto(source: HTMLImageElement) {
@@ -130,8 +132,10 @@ export function setupControls(root: HTMLElement) {
       const current = root.querySelector<HTMLElement>('.toc [aria-current]')?.dataset.jump;
       const links = outline.querySelectorAll<HTMLElement>('[data-jump]');
       links.forEach(link => {
-        if (link.dataset.jump === current) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
+        if (link.dataset.jump === current) {
+          link.setAttribute('aria-current', 'location');
+          if (marker) link.prepend(marker);
+        } else link.removeAttribute('aria-current');
       });
       outline.showModal();
       outline.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -139,6 +143,7 @@ export function setupControls(root: HTMLElement) {
     else if (action === 'save') {
       const saved = toggleBookmark(slug);
       showBookmark(saved);
+      saveButton.classList.toggle('stamped', saved);
       notify(saved ? '已加入我的收藏' : '已取消收藏');
     } else if (action === 'link') void copy(location.href);
     else if (action === 'copy') {
